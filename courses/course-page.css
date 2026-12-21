@@ -1,0 +1,87 @@
+.course-nav { width: min(1180px, calc(100% - 48px)); min-height: 82px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.course-nav > a:last-child { color: var(--blue); font-size: 13px; font-weight: 800; }
+.course-shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 34px 0 90px; }
+.course-loading, .course-not-found { padding: 80px 20px; text-align: center; }
+.course-breadcrumb { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 11px; }
+.course-breadcrumb a { color: var(--blue); font-weight: 800; }
+.course-hero { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 35px; align-items: center; padding: 45px 0 38px; }
+.course-kicker, .progress-label, .check-kicker { color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+.course-hero h1 { margin: 10px 0 13px; font: 800 clamp(32px, 5vw, 52px)/1.08 "Manrope", sans-serif; letter-spacing: -2px; }
+.course-hero > div > p { max-width: 720px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+.course-outcome { display: grid; gap: 6px; max-width: 760px; margin-top: 21px; padding: 15px 17px; border-left: 3px solid var(--red); border-radius: 0 10px 10px 0; background: white; }
+.course-outcome strong { color: var(--ink); font-size: 11px; }.course-outcome span { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.course-progress-card { padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: white; box-shadow: 0 10px 28px rgba(23,35,58,.045); }
+.progress-numbers { display: block; margin: 9px 0 12px; font: 800 29px "Manrope", sans-serif; }
+.progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: #e7edf3; }.progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--blue); transition: width .25s ease; }
+.course-progress-card small { display: block; margin-top: 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.course-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; gap: 20px; }
+.lesson-sidebar, .lesson-panel { border: 1px solid var(--line); border-radius: 16px; background: white; }
+.lesson-sidebar { padding: 20px 14px; }
+.lesson-sidebar h2 { margin: 0 8px 13px; font: 800 15px "Manrope", sans-serif; }
+.lesson-nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.lesson-nav-button { width: 100%; min-height: 49px; padding: 8px; display: grid; grid-template-columns: 30px minmax(0, 1fr) 20px; align-items: center; gap: 7px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.lesson-nav-button[aria-current="step"] { background: #edf4fa; color: var(--blue); }
+.lesson-nav-button:focus-visible, .lesson-option:focus-visible, .lesson-controls button:focus-visible, .retry-answer:focus-visible { outline: 3px solid rgba(0,85,164,.3); outline-offset: 2px; }
+.lesson-number { color: var(--muted); font: 800 10px "Manrope", sans-serif; }
+.lesson-nav-title { font-size: 11px; font-weight: 700; line-height: 1.35; }
+.lesson-nav-status { color: #208253; font-size: 13px; font-weight: 800; text-align: center; }
+.course-aside-note { margin: 18px 4px 2px; padding: 14px; border-radius: 10px; background: #fff7dc; }
+.course-aside-note strong { color: #815d00; font-size: 11px; }.course-aside-note p { margin: 7px 0 0; color: #65562d; font-size: 10px; line-height: 1.6; }
+.lesson-panel { min-height: 570px; padding: clamp(22px, 4vw, 42px); }
+.lesson-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.lesson-status { color: #218054; letter-spacing: .3px; }
+.lesson-title { margin: 18px 0 10px; font: 800 clamp(23px, 3vw, 31px)/1.2 "Manrope", sans-serif; letter-spacing: -.7px; }
+.lesson-content { max-width: 680px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.lesson-example { margin: 22px 0 25px; padding: 15px 18px; border-radius: 11px; background: #f0f5f9; }
+.lesson-example > span { color: var(--blue); font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.lesson-example p { margin: 6px 0 0; font-size: 14px; line-height: 1.65; }
+.lesson-check { padding-top: 20px; border-top: 1px solid var(--line); }
+.check-kicker { font-size: 9px; }
+.lesson-question { margin: 9px 0 14px; font: 700 15px/1.5 "Manrope", sans-serif; }
+.lesson-options { display: grid; gap: 8px; }
+.lesson-option { min-height: 44px; padding: 10px 13px; border: 1px solid #d5e0e9; border-radius: 9px; background: white; color: var(--ink); font: 500 12px "DM Sans", sans-serif; text-align: left; cursor: pointer; }
+.lesson-option:hover:not(:disabled), .lesson-option.is-selected { border-color: var(--blue); background: #f1f6fa; }
+.lesson-option.is-correct { border-color: #3c9870; background: #e9f6ef; color: #17613e; }
+.lesson-option.is-incorrect { border-color: #d26b63; background: #fff0ee; color: #9c302a; }
+.lesson-option:disabled { cursor: default; }
+.answer-feedback { min-height: 20px; margin: 11px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.answer-feedback.is-correct { color: #17613e; }.answer-feedback.is-incorrect { color: #9c302a; }
+.retry-answer { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--blue); font: 800 11px "DM Sans", sans-serif; text-decoration: underline; cursor: pointer; }
+.lesson-controls { display: flex; justify-content: space-between; align-items: center; gap: 9px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.lesson-controls button { min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--blue); font: 800 11px "DM Sans", sans-serif; cursor: pointer; }
+.lesson-controls .lesson-check-button { border-color: var(--blue); background: var(--blue); color: white; }
+.lesson-controls button:disabled { opacity: .42; cursor: not-allowed; }
+.course-complete { display: flex; align-items: center; gap: 16px; margin-top: 20px; padding: 20px; border: 1px solid #b9ddc9; border-radius: 14px; background: #eff9f3; }
+.course-complete[hidden] { display: none; }
+.complete-mark { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border-radius: 50%; background: #208253; color: white; font-size: 20px; font-weight: 800; }
+.course-complete > div { flex: 1; }.course-complete h2 { margin: 0 0 5px; font: 800 16px "Manrope", sans-serif; }.course-complete p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.course-complete .button { min-height: 44px; padding: 0 15px; gap: 10px; font-size: 11px; }
+
+@media (max-width: 760px) {
+  .course-nav { width: calc(100% - 32px); min-height: 72px; }
+  .course-nav .brand-mark { width: 42px; height: 42px; flex-basis: 42px; }
+  .course-nav > a:last-child { font-size: 11px; }
+  .course-shell { width: calc(100% - 32px); padding: 24px 0 60px; }
+  .course-hero { grid-template-columns: 1fr; gap: 18px; padding: 30px 0 25px; }
+  .course-progress-card { max-width: none; }
+  .course-layout { grid-template-columns: 1fr; }
+  .lesson-sidebar { padding: 14px; }
+  .lesson-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lesson-nav-button { grid-template-columns: 24px minmax(0, 1fr) 16px; }
+  .course-aside-note { margin-top: 12px; }
+  .lesson-panel { min-height: 0; padding: 22px 18px; }
+  .lesson-controls { display: grid; grid-template-columns: 1fr 1fr; }
+  .lesson-controls .lesson-check-button { grid-column: 1 / -1; grid-row: 1; }
+  .lesson-controls button { padding: 0 8px; }
+  .course-complete { align-items: flex-start; flex-wrap: wrap; }
+  .course-complete .button { margin-left: 58px; }
+}
+
+@media (max-width: 380px) {
+  .lesson-nav { grid-template-columns: 1fr; }
+  .lesson-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-track span { transition: none; }
+}
