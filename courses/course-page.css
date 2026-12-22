@@ -72,7 +72,9 @@
   .course-shell { width: calc(100% - 32px); padding: 24px 0 60px; }
   .course-hero { grid-template-columns: 1fr; gap: 18px; padding: 30px 0 25px; }
   .course-progress-card { max-width: none; }
-  .course-layout { grid-template-columns: 1fr; }
+  .course-layout { display: flex; flex-direction: column; }
+  .lesson-panel { order: 1; width: 100%; }
+  .lesson-sidebar { order: 2; width: 100%; }
   .lesson-sidebar { padding: 14px; }.lesson-unit-heading { grid-column: 1 / -1; }.checkpoint-nav-button { grid-column: 1 / -1; }
   .lesson-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lesson-nav-button { grid-template-columns: 24px minmax(0, 1fr) 16px; }
