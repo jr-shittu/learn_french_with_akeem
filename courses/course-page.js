@@ -465,8 +465,19 @@ if (!course || !app) {
   document.title = `${course.title} | Learn French with Akeem`;
   const storageKey = `lfa-course-progress-${courseId}`;
   const savedProgress = JSON.parse(localStorage.getItem(storageKey) || '{"completed":[]}');
-  const completedLessons = new Set(savedProgress.completed);
+  const completedLessons = new Set((savedProgress.completed || []).filter(index => Number.isInteger(index) && index >= 0 && index < course.lessons.length));
+  const unitSize = 2;
+  const units = Array.from({ length: Math.ceil(course.lessons.length / unitSize) }, (_, index) => {
+    const start = index * unitSize;
+    return { lessons: course.lessons.slice(start, start + unitSize), start };
+  });
+  const completedUnits = new Set((savedProgress.checkpoints || []).filter(index => Number.isInteger(index) && index >= 0 && index < units.length));
+  const profileKey = 'lfa-player-profile';
+  const playerProfile = JSON.parse(localStorage.getItem(profileKey) || '{"xp":0,"streak":0,"lastStudyDate":""}');
   let activeLesson = Math.min(savedProgress.activeLesson || 0, course.lessons.length - 1);
+  let activeView = 'lesson';
+  let activeCheckpoint = 0;
+  let checkpointQuestion = 0;
   let selectedAnswer = null;
   let checkedAnswer = false;
 
@@ -480,15 +491,17 @@ if (!course || !app) {
         <div class="course-outcome"><strong>Course goal</strong><span>${course.outcome}</span></div>
       </div>
       <aside class="course-progress-card">
-        <span class="progress-label">Your progress</span>
+        <span class="progress-label">Your learning path</span>
         <strong class="progress-numbers"></strong>
         <div class="progress-track"><span></span></div>
-        <small>Progress is saved on this device.</small>
+        <div class="course-player-stats"><span>⭐ <strong class="course-xp"></strong> XP</span><span>🔥 <strong class="course-streak"></strong> day streak</span></div>
+        <small>Lessons and checkpoint reviews are saved on this device.</small>
       </aside>
     </section>
     <div class="course-layout">
       <aside class="lesson-sidebar" aria-label="Course lessons">
-        <h2>Course lessons</h2>
+        <h2>Your course path</h2>
+        <p class="path-intro">Finish each lesson and pass its unit checkpoint to unlock what comes next.</p>
         <ol class="lesson-nav"></ol>
         <div class="course-aside-note"><strong>Independent practice</strong><p>${course.homework}</p></div>
       </aside>
@@ -512,8 +525,8 @@ if (!course || !app) {
     </div>
     <section class="course-complete" hidden>
       <span class="complete-mark">✓</span>
-      <div><h2>Course complete — très bien !</h2><p>You completed all ${course.lessons.length} lesson checks. Revisit any lesson or explore another course.</p></div>
-      <a class="button button-primary" href="../index.html#practice">Explore more courses <span>↗</span></a>
+      <div><h2>Course complete — très bien !</h2><p>You finished every lesson and passed each unit checkpoint. Revisit a lesson or choose another learning path.</p></div>
+      <a class="button button-primary" href="../index.html#${catalogueAnchor}">Explore more courses <span>↗</span></a>
     </section>`;
 
   const lessonNav = app.querySelector('.lesson-nav');
@@ -526,18 +539,63 @@ if (!course || !app) {
   const optionContainer = app.querySelector('.lesson-options');
   const feedback = app.querySelector('.answer-feedback');
 
+  function recordStudy() {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    if (playerProfile.lastStudyDate !== today) {
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+      playerProfile.streak = playerProfile.lastStudyDate === yesterdayKey ? (playerProfile.streak || 0) + 1 : 1;
+      playerProfile.lastStudyDate = today;
+    }
+  }
+
+  function awardXp(amount) {
+    playerProfile.xp = (playerProfile.xp || 0) + amount;
+    recordStudy();
+    localStorage.setItem(profileKey, JSON.stringify(playerProfile));
+  }
+
+  function unitIsComplete(index) {
+    const unit = units[index];
+    return unit.lessons.every((_, offset) => completedLessons.has(unit.start + offset));
+  }
+
+  function lessonIsUnlocked(index) {
+    if (index === 0 || completedLessons.has(index)) return true;
+    const unitIndex = Math.floor(index / unitSize);
+    if (index % unitSize === 0) return completedUnits.has(unitIndex - 1);
+    return completedLessons.has(index - 1);
+  }
+
+  function checkpointIsUnlocked(index) {
+    return unitIsComplete(index) && (index === 0 || completedUnits.has(index - 1));
+  }
+
   function saveProgress() {
     const completed = [...completedLessons];
-    localStorage.setItem(storageKey, JSON.stringify({ completed, activeLesson }));
-    const percentage = Math.round(completed.length / course.lessons.length * 100);
-    progressNumbers.textContent = `${completed.length} / ${course.lessons.length}`;
+    const checkpoints = [...completedUnits];
+    localStorage.setItem(storageKey, JSON.stringify({ completed, checkpoints, activeLesson }));
+    const totalSteps = course.lessons.length + units.length;
+    const doneSteps = completed.length + checkpoints.length;
+    const percentage = Math.round(doneSteps / totalSteps * 100);
+    progressNumbers.textContent = `${doneSteps} / ${totalSteps} steps`;
     progressBar.style.width = `${percentage}%`;
-    completePanel.hidden = completed.length !== course.lessons.length;
+    app.querySelector('.course-xp').textContent = String(playerProfile.xp || 0);
+    app.querySelector('.course-streak').textContent = String(playerProfile.streak || 0);
+    completePanel.hidden = completedUnits.size !== units.length;
   }
 
   function renderLessonNavigation() {
     lessonNav.replaceChildren();
-    course.lessons.forEach((lesson, index) => {
+    units.forEach((unit, unitIndex) => {
+      const unitHeading = document.createElement('li');
+      unitHeading.className = 'lesson-unit-heading';
+      unitHeading.textContent = `UNIT ${String(unitIndex + 1).padStart(2, '0')} · ${unit.lessons[0].title}`;
+      lessonNav.append(unitHeading);
+
+      unit.lessons.forEach((lesson, offset) => {
+      const index = unit.start + offset;
       const item = document.createElement('li');
       const button = document.createElement('button');
       const number = document.createElement('span');
@@ -546,15 +604,19 @@ if (!course || !app) {
 
       button.type = 'button';
       button.className = 'lesson-nav-button';
-      button.setAttribute('aria-current', index === activeLesson ? 'step' : 'false');
+      button.disabled = !lessonIsUnlocked(index);
+      button.setAttribute('aria-current', activeView === 'lesson' && index === activeLesson ? 'step' : 'false');
       number.className = 'lesson-number';
       number.textContent = String(index + 1).padStart(2, '0');
       title.className = 'lesson-nav-title';
       title.textContent = lesson.title;
       status.className = 'lesson-nav-status';
       status.textContent = completedLessons.has(index) ? '✓' : '';
+      if (button.disabled) status.textContent = '🔒';
       button.append(number, title, status);
       button.addEventListener('click', () => {
+        if (!lessonIsUnlocked(index)) return;
+        activeView = 'lesson';
         activeLesson = index;
         selectedAnswer = null;
         checkedAnswer = false;
@@ -563,23 +625,33 @@ if (!course || !app) {
       });
       item.append(button);
       lessonNav.append(item);
+
+      if (offset === unit.lessons.length - 1) {
+        const checkpointItem = document.createElement('li');
+        const checkpointButton = document.createElement('button');
+        checkpointButton.type = 'button';
+        checkpointButton.className = 'checkpoint-nav-button';
+        checkpointButton.disabled = !checkpointIsUnlocked(unitIndex);
+        checkpointButton.setAttribute('aria-current', activeView === 'checkpoint' && activeCheckpoint === unitIndex ? 'step' : 'false');
+        checkpointButton.textContent = `${completedUnits.has(unitIndex) ? '✓' : checkpointButton.disabled ? '🔒' : '★'} Unit ${unitIndex + 1} checkpoint`;
+        checkpointButton.addEventListener('click', () => {
+          if (!checkpointIsUnlocked(unitIndex)) return;
+          activeView = 'checkpoint';
+          activeCheckpoint = unitIndex;
+          checkpointQuestion = 0;
+          checkedAnswer = false;
+          saveProgress();
+          renderCheckpoint();
+        });
+        checkpointItem.append(checkpointButton);
+        lessonNav.append(checkpointItem);
+      }
+      });
     });
   }
 
-  function renderLesson() {
-    const lesson = course.lessons[activeLesson];
-    app.querySelector('.lesson-counter').textContent = `LESSON ${String(activeLesson + 1).padStart(2, '0')} / ${course.lessons.length}`;
-    app.querySelector('.lesson-status').textContent = completedLessons.has(activeLesson) ? 'Completed ✓' : 'In progress';
-    app.querySelector('.lesson-title').textContent = lesson.title;
-    app.querySelector('.lesson-content').textContent = lesson.content;
-    app.querySelector('.lesson-example p').textContent = lesson.example;
-    app.querySelector('.lesson-question').textContent = lesson.question;
-    feedback.textContent = '';
-    feedback.className = 'answer-feedback';
+  function renderOptions(lesson) {
     optionContainer.replaceChildren();
-    selectedAnswer = null;
-    checkedAnswer = false;
-
     lesson.options.forEach((option, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -599,10 +671,58 @@ if (!course || !app) {
       });
       optionContainer.append(button);
     });
+  }
 
+  function resetAnswer() {
+    feedback.textContent = '';
+    feedback.className = 'answer-feedback';
+    selectedAnswer = null;
+    checkedAnswer = false;
     checkButton.disabled = true;
-    nextButton.disabled = !completedLessons.has(activeLesson);
+  }
+
+  function renderLesson() {
+    const lesson = course.lessons[activeLesson];
+    activeView = 'lesson';
+    app.querySelector('.lesson-counter').textContent = `LESSON ${String(activeLesson + 1).padStart(2, '0')} / ${course.lessons.length}`;
+    app.querySelector('.lesson-status').textContent = completedLessons.has(activeLesson) ? 'Completed ✓' : 'In progress';
+    app.querySelector('.lesson-title').textContent = lesson.title;
+    app.querySelector('.lesson-content').textContent = lesson.content;
+    app.querySelector('.lesson-example p').textContent = lesson.example;
+    app.querySelector('.lesson-question').textContent = lesson.question;
+    app.querySelector('.check-kicker').textContent = 'PRACTICE · EARN 10 XP';
+    checkButton.textContent = 'Check answer';
+    previousButton.textContent = '← Previous';
+    nextButton.textContent = activeLesson % unitSize === unitSize - 1 ? 'Unit checkpoint →' : 'Next lesson →';
+    resetAnswer();
+    renderOptions(lesson);
+    const atCheckpoint = activeLesson % unitSize === unitSize - 1;
+    nextButton.disabled = atCheckpoint
+      ? !checkpointIsUnlocked(Math.floor(activeLesson / unitSize))
+      : !completedLessons.has(activeLesson) || !lessonIsUnlocked(activeLesson + 1);
     previousButton.disabled = activeLesson === 0;
+    renderLessonNavigation();
+    saveProgress();
+  }
+
+  function renderCheckpoint() {
+    const unit = units[activeCheckpoint];
+    const lesson = unit.lessons[checkpointQuestion];
+    app.querySelector('.lesson-counter').textContent = `UNIT ${String(activeCheckpoint + 1).padStart(2, '0')} CHECKPOINT · ${checkpointQuestion + 1} / ${unit.lessons.length}`;
+    app.querySelector('.lesson-status').textContent = completedUnits.has(activeCheckpoint) ? 'Checkpoint passed ✓' : 'Review your learning';
+    app.querySelector('.lesson-title').textContent = `Checkpoint: ${unit.lessons[0].title}`;
+    app.querySelector('.lesson-content').textContent = 'Answer each review question correctly to prove you are ready for the next unit.';
+    app.querySelector('.lesson-example p').textContent = lesson.example;
+    app.querySelector('.lesson-question').textContent = lesson.question;
+    app.querySelector('.check-kicker').textContent = 'UNIT REVIEW · EARN 20 XP';
+    checkButton.textContent = 'Check answer';
+    previousButton.textContent = '← Back to lessons';
+    nextButton.textContent = activeCheckpoint === units.length - 1 ? 'Finish course' : 'Continue to next unit →';
+    resetAnswer();
+    renderOptions(lesson);
+    checkButton.disabled = completedUnits.has(activeCheckpoint);
+    nextButton.disabled = !completedUnits.has(activeCheckpoint);
+    previousButton.disabled = false;
     renderLessonNavigation();
     saveProgress();
   }
@@ -610,7 +730,9 @@ if (!course || !app) {
   checkButton.addEventListener('click', () => {
     if (selectedAnswer === null || checkedAnswer) return;
     checkedAnswer = true;
-    const lesson = course.lessons[activeLesson];
+    const lesson = activeView === 'checkpoint'
+      ? units[activeCheckpoint].lessons[checkpointQuestion]
+      : course.lessons[activeLesson];
     const correct = selectedAnswer === lesson.answer;
 
     optionContainer.querySelectorAll('.lesson-option').forEach((button, index) => {
@@ -619,16 +741,31 @@ if (!course || !app) {
       else if (index === selectedAnswer) button.classList.add('is-incorrect');
     });
 
-    feedback.textContent = correct
-      ? `Correct — ${lesson.explanation}`
-      : `Not quite. ${lesson.explanation}`;
+    feedback.textContent = correct ? `Correct — ${lesson.explanation}` : `Not quite. ${lesson.explanation}`;
     feedback.classList.add(correct ? 'is-correct' : 'is-incorrect');
     checkButton.disabled = true;
 
     if (correct) {
-      completedLessons.add(activeLesson);
-      nextButton.disabled = false;
-      app.querySelector('.lesson-status').textContent = 'Completed ✓';
+      if (activeView === 'checkpoint') {
+        if (checkpointQuestion < units[activeCheckpoint].lessons.length - 1) {
+          checkpointQuestion += 1;
+          renderCheckpoint();
+          return;
+        }
+        completedUnits.add(activeCheckpoint);
+        awardXp(20);
+        feedback.textContent = `Checkpoint passed — +20 XP! ${lesson.explanation}`;
+        app.querySelector('.lesson-status').textContent = 'Checkpoint passed ✓';
+        nextButton.disabled = false;
+      } else {
+        if (!completedLessons.has(activeLesson)) {
+          completedLessons.add(activeLesson);
+          awardXp(10);
+        }
+        feedback.textContent = `Correct — +10 XP! ${lesson.explanation}`;
+        app.querySelector('.lesson-status').textContent = 'Completed ✓';
+        nextButton.disabled = false;
+      }
       renderLessonNavigation();
       saveProgress();
     } else {
@@ -636,23 +773,48 @@ if (!course || !app) {
       retryButton.type = 'button';
       retryButton.className = 'retry-answer';
       retryButton.textContent = 'Try this check again';
-      retryButton.addEventListener('click', () => renderLesson());
+      retryButton.addEventListener('click', () => activeView === 'checkpoint' ? renderCheckpoint() : renderLesson());
       feedback.append(' ');
       feedback.append(retryButton);
     }
   });
 
   previousButton.addEventListener('click', () => {
+    if (activeView === 'checkpoint') {
+      activeView = 'lesson';
+      activeLesson = units[activeCheckpoint].start + units[activeCheckpoint].lessons.length - 1;
+      renderLesson();
+      return;
+    }
     if (activeLesson === 0) return;
     activeLesson -= 1;
     renderLesson();
   });
 
   nextButton.addEventListener('click', () => {
-    if (!completedLessons.has(activeLesson) || activeLesson >= course.lessons.length - 1) return;
-    activeLesson += 1;
-    saveProgress();
-    renderLesson();
+    if (activeView === 'checkpoint') {
+      if (!completedUnits.has(activeCheckpoint)) return;
+      if (activeCheckpoint === units.length - 1) {
+        completePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      activeView = 'lesson';
+      activeLesson = units[activeCheckpoint + 1].start;
+      renderLesson();
+      app.querySelector('.lesson-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (!completedLessons.has(activeLesson)) return;
+    if (activeLesson % unitSize === unitSize - 1) {
+      activeView = 'checkpoint';
+      activeCheckpoint = Math.floor(activeLesson / unitSize);
+      checkpointQuestion = 0;
+      renderCheckpoint();
+    } else {
+      activeLesson += 1;
+      saveProgress();
+      renderLesson();
+    }
   });
 
   saveProgress();
